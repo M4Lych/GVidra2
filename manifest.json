@@ -1,0 +1,8 @@
+{
+  "type": "preload-native",
+  "name": "GVidra",
+  "author": "M4Lych",
+  "version": "0.1.0-dev",
+  "entry": "libGVidra.so",
+  "minecraft_versions": []
+}

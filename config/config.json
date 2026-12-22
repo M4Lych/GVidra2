@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "video": {
+    "enabled": false,
+    "file": "gauss.mp4",
+    "loop": true,
+    "muted": true
+  },
+  "render": {
+    "enabled": false,
+    "target": "main_menu",
+    "fit": "cover",
+    "targetFps": 30
+  },
+  "decoder": {
+    "maxWidth": 1280,
+    "maxHeight": 720
+  }
+}

@@ -1,0 +1,88 @@
+name: Android ARM64 Build
+
+on:
+  push:
+    branches: [main, master, "work/**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gvidra-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-checks:
+    name: Source and metadata checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate source files
+        run: python scripts/check_source.py
+
+  build-arm64:
+    name: Build Android arm64-v8a
+    runs-on: ubuntu-latest
+    needs: source-checks
+    timeout-minutes: 75
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install NDK and Ninja
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "ndk;28.2.13676358"
+          sudo apt-get update
+          sudo apt-get install -y ninja-build
+          echo "ANDROID_NDK_HOME=${ANDROID_HOME}/ndk/28.2.13676358" >> "$GITHUB_ENV"
+
+      - name: Show toolchain versions
+        run: |
+          cmake --version
+          ninja --version
+          "${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" --version
+
+      - name: Configure Android build
+        run: |
+          cmake -S . -B build/android-arm64 -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="${ANDROID_NDK_HOME}/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-28 \
+            -DCMAKE_BUILD_TYPE=Release
+
+      - name: Compile GVidra against Preloader public headers
+        run: cmake --build build/android-arm64 --parallel 2
+
+      - name: Package LeviPack
+        run: python scripts/package_levipack.py --build-dir build/android-arm64 --dist-dir dist/arm64-v8a
+
+      - name: Verify outputs
+        run: python scripts/verify_build.py --dist-dir dist/arm64-v8a
+
+      - name: Generate checksums
+        run: |
+          cd dist/arm64-v8a
+          sha256sum libGVidra.so GVidra.levipack > SHA256SUMS.txt
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: GVidra-arm64-v8a-${{ github.sha }}
+          path: |
+            dist/arm64-v8a/GVidra.levipack
+            dist/arm64-v8a/libGVidra.so
+            dist/arm64-v8a/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30

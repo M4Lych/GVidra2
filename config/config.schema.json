@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:gvidra:config:schema:1",
+  "title": "GVidra configuration",
+  "description": "Configuration contract for future GVidra video and renderer work. Video and rendering are disabled in the bootstrap build.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "video", "render", "decoder"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "video": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "file", "loop", "muted"],
+      "properties": {
+        "enabled": { "type": "boolean", "default": false },
+        "file": { "type": "string", "minLength": 1, "maxLength": 240, "default": "gauss.mp4" },
+        "loop": { "type": "boolean", "default": true },
+        "muted": { "type": "boolean", "default": true }
+      }
+    },
+    "render": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "target", "fit", "targetFps"],
+      "properties": {
+        "enabled": { "type": "boolean", "default": false },
+        "target": { "enum": ["main_menu"], "default": "main_menu" },
+        "fit": { "enum": ["cover", "contain", "stretch"], "default": "cover" },
+        "targetFps": { "type": "integer", "minimum": 1, "maximum": 60, "default": 30 }
+      }
+    },
+    "decoder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maxWidth", "maxHeight"],
+      "properties": {
+        "maxWidth": { "type": "integer", "minimum": 160, "maximum": 3840, "default": 1280 },
+        "maxHeight": { "type": "integer", "minimum": 120, "maximum": 2160, "default": 720 }
+      }
+    }
+  }
+}
